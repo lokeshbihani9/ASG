@@ -1,11 +1,11 @@
 # ===================== REPLACE BEFORE USE =====================
 # <ORG_ID>, <PROJECT_ID>
 # <DELEGATE_TAG>   same delegate selector as the connector (for the Shell Script step)
-# Runtime inputs at each run (see README run table):
-#   asgName          harness-risk-asg (risks 7, 8, 10, 12) or harness-risk-asg-new (risk 9)
+# Runtime inputs at each run (see README section "Runs"):
+#   asgName          harness-risk-asg (checks 1, 2, 4, 5) or harness-risk-asg-new (check 3), see README
 #   failAfterDeploy  true = force a stage rollback after the deploy, false = baseline run
 # ==============================================================
-# One pipeline covers risks 7, 8, 9, 10, 12. What differs per risk is the
+# One pipeline covers the five checks in the README. What differs per check is the
 # runtime input, which IAM deny policy is attached before the run, and the
 # feature flags on the account (README "Feature flags").
 #
