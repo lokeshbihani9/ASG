@@ -1,0 +1,57 @@
+# ===================== REPLACE BEFORE USE =====================
+# <ORG_ID>, <PROJECT_ID>, <REGION>
+# The three files under ../filestore must be uploaded to the PROJECT File Store
+# into folder /harness-risk (README step H2). Paths below assume that.
+# AMI: the artifact search always adds the filter is-public=false
+# (AMIRegistryServiceImpl.getFilters), so a public AMI id never matches.
+# README step A3 copies Amazon Linux into your account as "harness-risk-ami".
+# ==============================================================
+service:
+  name: harness-risk-asg-svc
+  identifier: harness_risk_asg_svc
+  orgIdentifier: <ORG_ID>
+  projectIdentifier: <PROJECT_ID>
+  serviceDefinition:
+    type: Asg
+    spec:
+      manifests:
+        - manifest:
+            identifier: launchTemplate
+            type: AsgLaunchTemplate
+            spec:
+              store:
+                type: Harness
+                spec:
+                  files:
+                    - /harness-risk/launch-template.json
+        - manifest:
+            identifier: asgConfiguration
+            type: AsgConfiguration
+            spec:
+              store:
+                type: Harness
+                spec:
+                  files:
+                    - /harness-risk/asg-configuration.json
+        - manifest:
+            identifier: scalingPolicy
+            type: AsgScalingPolicy
+            spec:
+              store:
+                type: Harness
+                spec:
+                  files:
+                    - /harness-risk/scaling-policy.json
+      artifacts:
+        primary:
+          primaryArtifactRef: ami
+          sources:
+            - identifier: ami
+              type: AmazonMachineImage
+              spec:
+                connectorRef: harness_risk_aws
+                region: <REGION>
+                filters:
+                  - name: name
+                    value: harness-risk-ami
+                version: harness-risk-ami

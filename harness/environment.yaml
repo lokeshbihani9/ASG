@@ -1,0 +1,10 @@
+# ===================== REPLACE BEFORE USE =====================
+# <ORG_ID>, <PROJECT_ID>
+# ==============================================================
+environment:
+  name: harness-risk-env
+  identifier: harness_risk_env
+  orgIdentifier: <ORG_ID>
+  projectIdentifier: <PROJECT_ID>
+  type: PreProduction
+  tags: {}

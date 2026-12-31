@@ -1,0 +1,9 @@
+{
+  "AutoScalingGroupName": "harness-risk-asg",
+  "MinSize": 1,
+  "MaxSize": 2,
+  "DesiredCapacity": 1,
+  "HealthCheckType": "EC2",
+  "HealthCheckGracePeriod": 30,
+  "VPCZoneIdentifier": "REPLACE_SUBNET_ID_1,REPLACE_SUBNET_ID_2"
+}

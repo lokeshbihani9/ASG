@@ -1,0 +1,5 @@
+{
+  "LaunchTemplateData": {
+    "InstanceType": "t3.micro"
+  }
+}

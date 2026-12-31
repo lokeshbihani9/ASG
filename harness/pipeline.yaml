@@ -1,0 +1,125 @@
+# ===================== REPLACE BEFORE USE =====================
+# <ORG_ID>, <PROJECT_ID>
+# <DELEGATE_TAG>   same delegate selector as the connector (for the Shell Script step)
+# Runtime inputs at each run (see README run table):
+#   asgName          harness-risk-asg (risks 7, 8, 10, 12) or harness-risk-asg-new (risk 9)
+#   failAfterDeploy  true = force a stage rollback after the deploy, false = baseline run
+# ==============================================================
+# One pipeline covers risks 7, 8, 9, 10, 12. What differs per risk is the
+# runtime input, which IAM deny policy is attached before the run, and the
+# feature flags on the account (README "Feature flags").
+#
+# How attempt 1 fails partway: an IAM Deny on one AWS call the step makes AFTER
+# it has already changed the ASG (README "Trigger"). The step then waits in
+# Manual Intervention; you remove the Deny and click Retry. The engine re-runs
+# the whole step (new node execution, RetryHelper.retryNodeExecution), so the
+# prepare-rollback snapshot is taken again against the half-changed ASG.
+pipeline:
+  name: harness-risk-asg-retry
+  identifier: harness_risk_asg_retry
+  orgIdentifier: <ORG_ID>
+  projectIdentifier: <PROJECT_ID>
+  tags: {}
+  variables:
+    - name: asgName
+      type: String
+      description: ASG and launch template name (Harness names the template after the ASG)
+      required: true
+      value: <+input>.default(harness-risk-asg)
+    - name: failAfterDeploy
+      type: String
+      description: "true forces a stage rollback after the deploy step"
+      required: true
+      value: <+input>.default(true).allowedValues(true,false)
+  stages:
+    - stage:
+        name: Deploy
+        identifier: Deploy
+        type: Deployment
+        spec:
+          deploymentType: Asg
+          service:
+            serviceRef: harness_risk_asg_svc
+          environment:
+            environmentRef: harness_risk_env
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: harness_risk_asg_infra
+          execution:
+            steps:
+              - step:
+                  name: Rolling Deploy
+                  identifier: rollingDeploy
+                  type: AsgRollingDeploy
+                  timeout: 20m
+                  spec:
+                    asgName: <+pipeline.variables.asgName>
+                    instanceWarmup: 30
+                    minimumHealthyPercentage: 100
+                    maximumHealthyPercentage: 200
+                  failureStrategies:
+                    # Default trigger: you retry by hand after removing the Deny.
+                    - onFailure:
+                        errors:
+                          - AllErrors
+                        action:
+                          type: ManualIntervention
+                          spec:
+                            timeout: 1h
+                            onTimeout:
+                              action:
+                                type: StageRollback
+                    # Alternative (no clicking): replace the block above with this one and
+                    # remove the Deny during the 5 minute wait.
+                    # - onFailure:
+                    #     errors:
+                    #       - AllErrors
+                    #     action:
+                    #       type: Retry
+                    #       spec:
+                    #         retryCount: 1
+                    #         retryIntervals:
+                    #           - 5m
+                    #         onRetryFailure:
+                    #           action:
+                    #             type: StageRollback
+              - step:
+                  name: Force rollback
+                  identifier: forceRollback
+                  type: ShellScript
+                  timeout: 5m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    delegateSelectors:
+                      - <DELEGATE_TAG>
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          if [ "<+pipeline.variables.failAfterDeploy>" = "true" ]; then
+                            echo "Failing on purpose to start Rolling Rollback"
+                            exit 1
+                          fi
+                          echo "Baseline run, no rollback"
+                    environmentVariables: []
+                    outputVariables: []
+                  failureStrategies:
+                    - onFailure:
+                        errors:
+                          - AllErrors
+                        action:
+                          type: StageRollback
+            rollbackSteps:
+              - step:
+                  name: Rolling Rollback
+                  identifier: rollingRollback
+                  type: AsgRollingRollback
+                  timeout: 20m
+                  spec: {}
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback

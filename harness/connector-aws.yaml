@@ -1,0 +1,24 @@
+# ===================== REPLACE BEFORE USE =====================
+# <ORG_ID>          Harness org identifier (often "default")
+# <PROJECT_ID>      Harness project identifier
+# <ACCESS_KEY_ID>   access key id of IAM user harness-risk-connector (not secret)
+# <REGION>          AWS region used for everything, e.g. us-east-1
+# <DELEGATE_TAG>    tag (selector) of the delegate that runs the steps
+# Secret "harness_risk_aws_secret_key" must exist first (README step H1).
+# ==============================================================
+connector:
+  name: harness-risk-aws
+  identifier: harness_risk_aws
+  orgIdentifier: <ORG_ID>
+  projectIdentifier: <PROJECT_ID>
+  type: Aws
+  spec:
+    credential:
+      type: ManualConfig
+      spec:
+        accessKey: <ACCESS_KEY_ID>
+        secretKeyRef: harness_risk_aws_secret_key
+      region: <REGION>
+    delegateSelectors:
+      - <DELEGATE_TAG>
+    executeOnDelegate: true
